@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     hf_default_model: str = "mistralai/Mistral-7B-Instruct-v0.2"
 
     # ── RAG ────────────────────────────────────────────────
+    vector_store: Literal["faiss", "pgvector"] = "faiss"
     vector_store_path: Path = Path("./data/faiss_index")
     chunk_size: int = 512
     chunk_overlap: int = 64

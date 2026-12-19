@@ -21,7 +21,8 @@ htmlcov/
 
 # Data & models (large binary files)
 data/
-models/
+/models/
+/backend/models/
 *.faiss
 *.index
 *.bin

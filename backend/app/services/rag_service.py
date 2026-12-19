@@ -77,6 +77,7 @@ from sqlalchemy import func
 
 from app.core.db import AsyncSessionLocal
 from app.models.domain import DocumentChunk
+from app.services.faiss_store import FaissStore
 
 class RAGService:
     def __init__(self) -> None:
@@ -84,6 +85,7 @@ class RAGService:
             chunk_size=settings.chunk_size,
             overlap=settings.chunk_overlap,
         )
+        self._faiss = FaissStore(settings.vector_store_path) if settings.vector_store == "faiss" else None
 
     # ── Ingestion ────────────────────────────────────────────────────────────
 
@@ -93,14 +95,21 @@ class RAGService:
         source_name: str,
         metadata: dict[str, Any] | None = None,
     ) -> int:
-        """Chunk, embed, and store text in pgvector. Returns number of chunks added."""
+        """Chunk, embed, and store text in FAISS or pgvector. Returns number of chunks added."""
         chunks = self._chunker.chunk(text, source_name)
         if not chunks:
             return 0
 
         texts = [c.text for c in chunks]
         vectors = await embedding_service.embed(texts)
-        
+
+        if self._faiss is not None:
+            self._faiss.add(vectors, [
+                {"text": c.text, "source": c.source, "chunk_index": c.chunk_index} for c in chunks
+            ])
+            logger.info("ingested", source=source_name, chunks=len(chunks))
+            return len(chunks)
+
         async with AsyncSessionLocal() as session:
             for i, chunk in enumerate(chunks):
                 # Ensure the vector is normalized if using cosine distance
@@ -124,10 +133,12 @@ class RAGService:
     # ── Retrieval ────────────────────────────────────────────────────────────
 
     async def retrieve(self, query: str, top_k: int | None = None) -> list[SourceChunk]:
-        """Retrieve top-k relevant chunks using pgvector cosine distance."""
+        """Retrieve top-k relevant chunks by cosine similarity."""
         top_k = top_k or settings.top_k_retrieval
 
         q_vec_raw = await embedding_service.embed_query(query)
+        if self._faiss is not None:
+            return [SourceChunk(score=score, **chunk) for chunk, score in self._faiss.search(q_vec_raw, top_k)]
         q_vec = q_vec_raw[0]
         norm = np.linalg.norm(q_vec)
         if norm > 1e-9:
@@ -188,6 +199,8 @@ class RAGService:
         return 0
         
     async def get_vector_count(self) -> int:
+        if self._faiss is not None:
+            return len(self._faiss)
         async with AsyncSessionLocal() as session:
             result = await session.execute(select(func.count(DocumentChunk.id)))
             return result.scalar()
