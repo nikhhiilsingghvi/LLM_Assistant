@@ -1,6 +1,6 @@
 # 🤖 NEXUS — LLM-Powered AI Assistant
 
-A **production-ready**, end-to-end conversational AI assistant with RAG, LoRA fine-tuning, JWT authentication, and a distributed backend.
+An end-to-end conversational AI assistant with RAG, LoRA fine-tuning, JWT authentication, and a distributed backend.
 
 ## 🏗️ Architecture
 
@@ -145,6 +145,28 @@ llm-assistant/
 | **Observability** | Prometheus metrics via `prometheus-fastapi-instrumentator` |
 | **Structured Logging** | JSON/text structured logs with `structlog` |
 | **Reverse Proxy** | Nginx proxies `/api/*` to the backend — eliminates CORS entirely |
+
+---
+
+## 📈 LoRA Evaluation
+
+One measured run: `Qwen/Qwen2.5-0.5B-Instruct` with a LoRA adapter, 1 epoch on 14,511 examples from
+[databricks-dolly-15k](https://huggingface.co/datasets/databricks/databricks-dolly-15k), on an RTX 4050 (6 GB), about 1.8 hours.
+Scored on 500 held-out examples (34,976 response tokens, prompt tokens not scored):
+
+| Model | Loss | Perplexity |
+|---|---|---|
+| Base | 2.1825 | 8.87 |
+| Base + LoRA | 2.1096 | 8.24 |
+
+A small improvement (about 7% lower perplexity). This measures fit to the dataset's answers, not answer quality,
+and the adapter weights are not in this repository.
+
+```bash
+python scripts/prepare_dolly.py databricks-dolly-15k.jsonl data
+python scripts/finetune_lora.py --base_model Qwen/Qwen2.5-0.5B-Instruct --dataset data/train.jsonl --output_dir adapter --epochs 1
+python scripts/eval_lora.py Qwen/Qwen2.5-0.5B-Instruct adapter data/test.jsonl
+```
 
 ---
 

@@ -34,9 +34,8 @@ def _train(job_id: str, req: dict[str, Any]) -> dict[str, Any]:
         AutoModelForCausalLM,
         AutoTokenizer,
         BitsAndBytesConfig,
-        TrainingArguments,
     )
-    from trl import SFTTrainer
+    from trl import SFTConfig, SFTTrainer
 
     base_model = req.get("base_model") or settings.finetune_base_model
     output_dir = str(settings.finetune_output_dir / job_id)
@@ -99,7 +98,9 @@ def _train(job_id: str, req: dict[str, Any]) -> dict[str, Any]:
         dataset = load_dataset(dataset_name, split="train")
 
     # ── Training args ────────────────────────────────────────────────────
-    training_args = TrainingArguments(
+    training_args = SFTConfig(
+        max_seq_length=settings.finetune_max_seq_len,
+        dataset_text_field="text",
         output_dir=output_dir,
         num_train_epochs=req.get("epochs", 3),
         per_device_train_batch_size=req.get("batch_size", 4),
@@ -121,9 +122,8 @@ def _train(job_id: str, req: dict[str, Any]) -> dict[str, Any]:
     trainer = SFTTrainer(
         model=model,
         train_dataset=dataset,
-        tokenizer=tokenizer,
+        processing_class=tokenizer,
         args=training_args,
-        max_seq_length=settings.finetune_max_seq_len,
     )
     train_result = trainer.train()
     trainer.save_model(output_dir)

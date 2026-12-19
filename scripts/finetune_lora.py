@@ -88,9 +88,8 @@ def main() -> None:
         AutoModelForCausalLM,
         AutoTokenizer,
         BitsAndBytesConfig,
-        TrainingArguments,
     )
-    from trl import SFTTrainer
+    from trl import SFTConfig, SFTTrainer
 
     print(f"\n{'='*60}")
     print(f"  LoRA Fine-Tuning")
@@ -164,7 +163,9 @@ def main() -> None:
         )
 
     # ── Training ─────────────────────────────────────────────────────────────
-    training_args = TrainingArguments(
+    training_args = SFTConfig(
+        max_seq_length=args.max_seq_len,
+        dataset_text_field="text",
         output_dir=args.output_dir,
         num_train_epochs=args.epochs,
         per_device_train_batch_size=args.batch_size,
@@ -187,9 +188,8 @@ def main() -> None:
     trainer = SFTTrainer(
         model=model,
         train_dataset=dataset,
-        tokenizer=tokenizer,
+        processing_class=tokenizer,
         args=training_args,
-        max_seq_length=args.max_seq_len,
     )
 
     print("\n🚀 Starting training...\n")
