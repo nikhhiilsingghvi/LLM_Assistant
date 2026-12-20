@@ -27,4 +27,9 @@ jobs:
           test "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' llm-assistant-worker)" = "running 0"
       - name: Logs
         if: failure()
-        run: docker compose ps -a; docker compose logs --tail=150
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=150
+          # put the server's error in the run summary, so it can be read without opening the log
+          msg=$(docker compose logs --no-log-prefix backend worker | grep -E '^[A-Za-z_.]*(Error|Exception)|Error:|File "/app|CRITICAL' | tail -15 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error::$msg"
