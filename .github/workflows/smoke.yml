@@ -13,7 +13,7 @@ jobs:
           set -euo pipefail
           api=http://localhost:3000
           curl -sf --retry 60 --retry-delay 5 --retry-all-errors http://localhost:8000/health
-          curl -sf $api/ >/dev/null
+          curl -sf --retry 10 --retry-delay 3 --retry-all-errors $api/ >/dev/null
           curl -sf $api/api/v1/auth/register -H 'Content-Type: application/json' -d '{"username":"ciuser","email":"ci@example.com","password":"CiPassw0rd"}'
           token=$(curl -sf $api/api/v1/auth/token -d 'username=ciuser&password=CiPassw0rd' | jq -r .access_token)
           auth="Authorization: Bearer $token"
