@@ -19,6 +19,11 @@ jobs:
           auth="Authorization: Bearer $token"
           curl -sS --fail-with-body $api/api/v1/rag/ingest -H "$auth" -H 'Content-Type: application/json' -d '{"text":"The Eiffel Tower is in Paris.","source_name":"ci"}'
           curl -sS --fail-with-body $api/api/v1/rag/search -H "$auth" -H 'Content-Type: application/json' -d '{"query":"Where is the Eiffel Tower?"}' | jq -e '.results | length > 0'
+          # same search again against the pgvector store
+          VECTOR_STORE=pgvector docker compose up -d backend
+          curl -sf --retry 60 --retry-delay 5 --retry-all-errors http://localhost:8000/health
+          curl -sS --fail-with-body http://localhost:8000/api/v1/rag/ingest -H "$auth" -H 'Content-Type: application/json' -d '{"text":"The Eiffel Tower is in Paris.","source_name":"ci"}'
+          curl -sS --fail-with-body http://localhost:8000/api/v1/rag/search -H "$auth" -H 'Content-Type: application/json' -d '{"query":"Where is the Eiffel Tower?"}' | jq -e '.results | length > 0'
           test "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' llm-assistant-worker)" = "running 0"
       - name: Logs
         if: failure()

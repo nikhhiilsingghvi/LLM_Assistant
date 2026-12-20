@@ -20,4 +20,4 @@ class DocumentChunk(Base):
     chunk_index = Column(Integer, nullable=False)
     text = Column(String, nullable=False)
     # The default embedding dimension for all-MiniLM-L6-v2 is 384
-    embedding = Column(Vector(384))
+    embedding = Column(Vector())

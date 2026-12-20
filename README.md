@@ -62,11 +62,8 @@ Services started:
 | PostgreSQL | localhost:5432 |
 | Redis | localhost:6379 |
 
-### 3. Run Database Migrations
-```bash
-docker exec -it llm-assistant-backend alembic upgrade head
-```
-This creates the `users` and `document_chunks` (pgvector) tables.
+### 3. Database Migrations
+The backend runs `alembic upgrade head` on start-up. This creates the `users` and `document_chunks` (pgvector) tables.
 
 ### 4. Register & Login
 Navigate to http://localhost:3000. You will be greeted by the authentication screen — register a new account and log in. The JWT token is stored in `localStorage` and sent automatically with every request.
@@ -135,11 +132,11 @@ llm-assistant/
 | Feature | Implementation |
 |---|---|
 | **Multi-model LLM** | OpenAI GPT-4o/3.5 · HuggingFace models via vLLM (async OpenAI-compatible client) |
-| **RAG Pipeline** | PostgreSQL + **pgvector** with cosine similarity (`<=>`) — no FAISS |
+| **RAG Pipeline** | FAISS index saved to disk (default), or PostgreSQL + **pgvector** with `VECTOR_STORE=pgvector` |
 | **Streaming** | Server-Sent Events (SSE) for real-time token streaming |
 | **Persistent Memory** | Redis-backed conversation history with sliding window |
 | **LoRA Fine-tuning** | Async Celery tasks (SFTTrainer + PEFT) — no HTTP timeouts |
-| **Document Ingestion** | PDF, DOCX, TXT, Markdown — chunked and embedded into pgvector |
+| **Document Ingestion** | PDF, DOCX, TXT, Markdown — chunked and embedded into the vector store |
 | **Authentication** | JWT (OAuth2 password flow) via `/auth/register` + `/auth/token` |
 | **Rate Limiting** | Per-IP request throttling with SlowAPI |
 | **Observability** | Prometheus metrics via `prometheus-fastapi-instrumentator` |

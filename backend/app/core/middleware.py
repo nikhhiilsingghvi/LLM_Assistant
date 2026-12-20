@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 
 import structlog
@@ -73,6 +74,8 @@ async def validation_exception_handler(
 
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None)
+    # The client gets a generic message, so the cause has to reach the server log
+    logging.getLogger("app").error("unhandled error, request_id=%s", request_id, exc_info=exc)
     return JSONResponse(
         status_code=500,
         content=_error_payload(
