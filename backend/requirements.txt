@@ -20,6 +20,7 @@ tiktoken==0.8.0                   # token counting for OpenAI
 transformers==4.47.1
 accelerate==1.2.1
 datasets==3.2.0
+pyarrow==18.1.0                   # newer pyarrow needs NumPy 2, we pin 1.26
 tokenizers==0.21.0
 sentencepiece==0.2.0
 
